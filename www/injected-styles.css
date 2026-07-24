@@ -1,0 +1,47 @@
+/*
+  Injected at runtime into the live gamejolt.com page (see android-snippets/
+  SiteWebViewClient.java and ios-snippets/MainViewController.swift) — this
+  file is NOT part of GameJolt's own stylesheet, it's added on top of it by
+  the wrapper app after each page load.
+
+  Goal: keep the navbar search box (input.form-control.search-input, inside
+  .app-search / .navbar-form / .-input) visible and usable at phone widths,
+  where GameJolt's own responsive layout collapses/hides it.
+
+  This is a best-effort override built from the page's class names — GameJolt
+  can change their markup or minified CSS at any time, which would require
+  updating the selectors here. Use Safari/Chrome remote inspector against the
+  live site on your target width to confirm/adjust before shipping.
+*/
+
+@media (max-width: 700px) {
+  .navbar-center,
+  .navbar-center .-search,
+  .app-search,
+  .app-search .navbar-form,
+  .app-search .-input {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: auto !important;
+    max-width: none !important;
+    flex: 1 1 auto !important;
+  }
+
+  input.form-control.search-input {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  /* Keep the navbar from wrapping once the search box claims more space */
+  #shell-top-nav.navbar {
+    flex-wrap: nowrap !important;
+  }
+
+  /* Free up room by hiding the "Get App" button at phone widths
+     (drop this rule if you'd rather keep it and shrink something else) */
+  .navbar-right .-button {
+    display: none !important;
+  }
+}

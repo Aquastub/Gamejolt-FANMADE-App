@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TEAMID.com.example.gamejoltwrapper"],
+        "components": [
+          { "/": "/*", "comment": "Match every gamejolt.com path" }
+        ]
+      }
+    ]
+  }
+}

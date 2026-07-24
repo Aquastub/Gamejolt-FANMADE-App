@@ -1,0 +1,77 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install JS dependencies
+        run: npm install
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Apply custom MainActivity + SiteWebViewClient (back-button, App Links, CSS injection)
+        run: |
+          DIR=android/app/src/main/java/com/example/gamejoltwrapper
+          mkdir -p "$DIR"
+          cp android-snippets/MainActivity.java "$DIR"/
+          cp android-snippets/SiteWebViewClient.java "$DIR"/
+
+      - name: Merge App Link intent-filter into AndroidManifest.xml
+        run: |
+          python3 - << 'PYEOF'
+          import re
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path) as f:
+              manifest = f.read()
+
+          with open("android-snippets/intent-filter.xml") as f:
+              # strip the leading XML comment block, keep just the <intent-filter>
+              snippet = re.sub(r"<!--.*?-->", "", f.read(), flags=re.S).strip()
+
+          manifest = manifest.replace(
+              '<activity android:name=".MainActivity"',
+              '<activity android:name=".MainActivity" android:launchMode="singleTask"',
+              1
+          )
+          manifest = manifest.replace("</activity>", snippet + "\n        </activity>", 1)
+
+          with open(manifest_path, "w") as f:
+              f.write(manifest)
+          PYEOF
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x android/gradlew
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gamejolt-wrapper-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk

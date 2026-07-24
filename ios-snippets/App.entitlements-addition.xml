@@ -1,0 +1,10 @@
+<!--
+  In Xcode: select the App target → Signing & Capabilities → + Capability →
+  "Associated Domains". Then add this entry (Xcode writes it into
+  ios/App/App/App.entitlements for you — this is just what it looks like):
+-->
+<key>com.apple.developer.associated-domains</key>
+<array>
+    <string>applinks:gamejolt.com</string>
+    <string>applinks:www.gamejolt.com</string>
+</array>
