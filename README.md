@@ -1,65 +1,60 @@
 # GameJolt Browser for Android
 
-An Android-first, privacy-focused Chromium browser that keeps GameJolt as the default start page while providing real browser features.
+An Android-first Chromium browser with GameJolt as its default start page and a real desktop-style extension runtime.
 
-> **Status:** Chromium engine migration in progress. The previous Capacitor WebView wrapper is being retired. This repository does not yet contain a verified APK.
+**Status:** engine migration and privacy hardening in progress. No APK has been built or verified from this repository yet.
 
 ## Product requirements
 
-- Android only.
-- Chromium/Blink/V8 engine, not Android System WebView and not a remote website wrapper.
-- No Google account, Google sign-in, Google sync, Chrome Web Store dependency, Google telemetry, or Google analytics.
-- No bundled analytics or advertising trackers.
+- Android only; no Capacitor WebView wrapper.
+- Chromium/Blink/V8 engine, not Android System WebView.
+- Real browser extensions: installation, execution, content scripts, extension pages/popups, permissions, storage, and background execution.
+- No Google account, Google sign-in, Google sync, Google Web Store dependency, Google analytics, or advertising trackers.
+- No bundled analytics or advertising SDKs.
 - GameJolt is the default home page, not the only site the browser can open.
-- Real extension runtime and management, not a decorative Extensions screen.
-- Local extension installation from user-selected CRX/ZIP packages and unpacked folders where the engine supports it.
-- Browser data stays local unless the user explicitly visits a site or chooses an import/export action.
+- Extension packages are installed from local CRX/ZIP files or unpacked folders.
+- Browser data remains local unless the user explicitly visits a site or chooses an import/export action.
 
-Chromium is an open-source project originally developed by Google. A Chromium-based browser cannot honestly be described as having no Google-origin code. The privacy requirement here means **no Google services or Google tracking integrations** in the shipped browser.
+Chromium is open-source software originally developed by Google. A Chromium-based browser cannot honestly be described as having no Google-origin code. The target is no Google services, account integration, telemetry, or background Google network requests.
 
-## Engine direction
+## Engine
 
-The Android engine is based on the open-source [Titanium Browser for Android](https://github.com/jqssun/android-titanium-browser), which builds Chromium for Android and includes a native extension implementation. Its upstream documentation currently describes Manifest V2 support and local CRX/ZIP or unpacked installation. It is not evidence of complete Manifest V3 parity.
+The initial engine base is [Bare Browser](https://github.com/BareBrowser/bare-browser), a de-Googled Android Chromium patch series with real desktop extension support. Its source build pins Chromium 159.0.8154.112 and documents installation from local CRX files or unpacked folders.
 
-The upstream project is GPL-2.0. Any distributed derivative must preserve the applicable license notices and provide corresponding source as required by that license. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Bare is BSD-3-Clause. Its upstream build bundles uBlock Origin under GPL-3.0 as a separate, unmodified extension. Chromium and all other third-party components retain their own licenses. See THIRD_PARTY_NOTICES.md.
 
-The engine is fetched at build time by `scripts/build-android.sh`; it is not replaced by a WebView. The script pins a configurable upstream ref so builds can be made reproducible.
+**Privacy work still required before release:** the upstream network-behaviour report documents background requests to Google's component updater and Android Widevine provisioning. This fork must remove those paths and any other Google service endpoints, then pass a clean-profile network audit before it can claim zero background Google traffic. The initial build configuration uses Chromium branding, disables reporting, and does not supply Google API keys. See PRIVACY_AUDIT.md.
 
 ## Extension compatibility
 
-The browser must not claim an API works until it is implemented and tested in the native engine. The current compatibility contract is documented in [extension-compat/README.md](extension-compat/README.md).
+The upstream Chromium Android build provides a real extension runtime rather than a JavaScript-only imitation. The compatibility contract and test requirements are in extension-compat/README.md.
 
-The first engine integration target is the upstream Chromium extension runtime. The app will provide its own extension-management surface and local package-install flow; it will not require the Chrome Web Store.
+No API is marked fully compatible until it passes tests in this fork's own APK. Desktop extension APIs that depend on desktop windows or native messaging may need Android-specific behaviour. Manifest V2 and V3 fixtures must be tested separately.
 
 ## Build
 
-A full Chromium Android build is very large and needs a Linux build host with substantial disk space, RAM, and time. It is not a normal Capacitor/Gradle-only build.
+A full Chromium Android build needs Docker, an x86-64 Linux container, at least 32 GB RAM allocated to Docker, around 100 GB free disk, and several hours.
 
-```bash
-# Linux x86_64 build host
-sudo apt-get update
-sudo apt-get install -y git python3 curl
+Run npm run build:android. The script fetches the pinned Bare patch series, checks out the pinned Chromium revision, applies the patches, and builds an arm64 test APK. The test artifact is signed with Chromium's public debug key and is not suitable for production release.
 
-# Fetch the Chromium-based Android engine and apply this project's identity.
-ENGINE_REF=main ./scripts/build-android.sh
-```
-
-The first build downloads Chromium and Android toolchains. Allow substantial free disk space (well over 100 GB) and several hours. The build script currently prepares the engine source/configuration; a successful signed APK is not claimed until the native build and device tests pass.
+See the upstream build guide at https://github.com/BareBrowser/bare-browser/blob/main/docs/build-from-source.md.
 
 ## Privacy checklist
 
-- No OAuth or sign-in integration with Google.
-- No Google account sync or Google API client credentials.
-- No Chrome Web Store integration.
-- No analytics SDK or advertising SDK.
-- No crash-report upload unless separately designed as opt-in.
-- Search engine and extension sources must be user-configurable and non-Google by default.
-- Network requests must be auditable; extension code itself can still contact remote hosts according to its permissions.
+- [ ] Remove component updater requests to Google.
+- [ ] Disable Android Widevine pre-provisioning and remove DRM provisioning integrations.
+- [ ] Remove Google Translate, Google search suggestions, Chrome Web Store shortcuts, and Google help links from browser UI.
+- [ ] Remove Google push fallback and Google account/autofill hooks.
+- [ ] Audit browser-owned outbound requests on a fresh profile.
+- [ ] Verify no telemetry or advertising requests.
+- [ ] Verify third-party extensions only access hosts declared by their permissions.
+
+A site the user deliberately opens can still contact its own Google-hosted resources. The privacy audit concerns browser-owned background traffic and integrations.
 
 ## Legacy files
 
-The old Capacitor configuration and WebView injection files are retained temporarily for historical reference only. They are not part of the new Android browser runtime and must not be used by the new build.
+The old Capacitor configuration, iOS snippets, and WebView injection files are retained temporarily for historical reference only. They are not part of the new Android browser runtime.
 
 ## License
 
-The original wrapper code is MIT-licensed. The Chromium engine and its patches have their own licenses; see `THIRD_PARTY_NOTICES.md` and the upstream project before redistribution.
+The original wrapper code is MIT-licensed. The Bare patch series is BSD-3-Clause, uBlock Origin is GPL-3.0, Chromium components have their own licenses, and the build must preserve all notices. See THIRD_PARTY_NOTICES.md.
