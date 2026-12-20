@@ -1,47 +1,48 @@
 # Extension compatibility contract
 
-This document is deliberately conservative: an API is not marked supported merely because a menu item exists.
+The browser uses Chromium's native extension runtime. It must not replace extension execution with injected page scripts or a decorative management screen.
 
-## Native runtime baseline
+## Installation and execution targets
 
-The selected Chromium Android engine project documents a real extension runtime and Manifest V2 support. It documents loading extensions from local CRX/ZIP packages and unpacked directories. Its README does not establish full Manifest V3 compatibility.
-
-| Capability | Initial status | Notes |
+| Capability | Target | Release gate |
 |---|---|---|
-| Manifest V2 parsing and execution | Upstream engine baseline; verify in fork build | Must pass install + runtime tests |
-| Local CRX/ZIP installation | Upstream engine baseline; verify in fork build | No Chrome Web Store required |
-| Unpacked extension loading | Upstream engine baseline; verify in fork build | User-selected local directory |
-| Content scripts | Test required | Verify matches, isolated worlds, run timing |
-| Background pages / event pages | Test required | Verify suspend and wake behavior |
-| `chrome.runtime` | Test required | Messaging, lifecycle, connect/sendMessage |
-| `chrome.storage` | Test required | Local persistence and quota behavior |
-| `chrome.tabs` | Test required | Android tab model mapping |
-| `chrome.windows` | Partial by design | Android has no desktop window model |
-| `chrome.permissions` | Test required | Runtime grant/revoke UX |
-| `chrome.webRequest` | Test required | Blocking behavior depends on engine patches |
-| Manifest V3 service workers | Not established | Do not claim compatibility until implemented and tested |
-| `chrome.scripting` | Not established | MV3 API; requires native runtime support |
-| Declarative Net Request | Not established | Requires native ruleset implementation |
-| Native messaging | Not planned for first Android release | Android host-app bridge is not desktop native messaging |
-| Chrome Web Store login/install | Explicitly excluded | No Google account or Web Store dependency |
+| Local CRX installation | Native Chromium extension install path | Install a signed CRX and verify its ID/signature |
+| Local ZIP installation | Native install flow or safe unpacking adapter | Validate archive paths and manifest |
+| Unpacked extension folders | Android Storage Access Framework picker | Load, reload, disable, remove |
+| Content scripts | Chromium extension runtime | Test match patterns, run timing, isolated worlds |
+| Extension pages and popups | Chromium extension renderer | Open popup, interact, close, preserve state |
+| Background execution | Chromium extension runtime | Test service worker/event page lifecycle |
+| chrome.runtime | Native extension APIs | Messaging, connect, lifecycle, IDs |
+| chrome.storage | Native extension APIs | Local persistence, quotas, change events |
+| chrome.tabs | Native extension APIs | Android tab mapping and permission checks |
+| chrome.permissions | Native extension APIs | Prompt, grant, revoke |
+| chrome.scripting | Chromium runtime | MV3 injection and registered scripts |
+| chrome.webRequest | Chromium runtime | Request observation and supported blocking behaviour |
+| Declarative Net Request | Chromium runtime | Ruleset install, limits, dynamic updates |
+| chrome.windows | Android adaptation | No desktop window model; map supported operations to app tabs |
+| Native messaging | Not part of first Android target | Desktop host processes do not map directly to Android |
+
+## Manifest versions
+
+The source project describes desktop extensions running on Android, but this fork must verify Manifest V2 and Manifest V3 independently against its pinned Chromium revision. A successful uBlock Origin install alone does not prove every API is compatible.
 
 ## Acceptance tests
 
-A release candidate must run a real extension test pack against the built APK:
+A release candidate must pass:
 
 1. Install a local CRX and a ZIP package.
-2. Reject malformed manifests with a useful error.
-3. Verify content-script injection on matching and non-matching pages.
-4. Verify extension background execution and lifecycle after tab changes and app backgrounding.
-5. Verify runtime messaging between popup, content script, and background context.
-6. Verify storage persistence after force-stop and relaunch.
-7. Verify permission prompts and revocation.
-8. Verify extension disable, enable, update, and uninstall.
-9. Verify that extensions cannot silently gain permissions beyond their manifest.
-10. Run representative MV2 and MV3 fixtures separately; publish the exact passing matrix.
+2. Reject malformed manifests and unsafe archive paths.
+3. Inject content scripts only on matching pages.
+4. Verify extension isolated worlds and messaging.
+5. Open and use an extension popup.
+6. Verify background worker/event-page lifecycle after tab changes and app backgrounding.
+7. Verify storage survives process death and app restart.
+8. Verify permission prompts, grant/revoke, and host restrictions.
+9. Verify enable, disable, reload, update, and uninstall.
+10. Run separate Manifest V2 and Manifest V3 fixture suites and publish the exact pass/fail matrix.
 
 ## Security model
 
-Extensions execute third-party code and may access page content or browsing data according to their declared permissions. The browser must show requested permissions before installation, allow users to disable/remove extensions, and keep extension storage isolated by extension ID.
+Extensions execute third-party code and can access page content or browsing data according to their permissions. The browser must show requested permissions before installation, isolate extension storage by ID, and allow users to disable or remove an extension.
 
-No extension marketplace is bundled by default. Installing an extension from a file is a user-initiated action. Remote update sources, if added later, must be configurable and must not silently install or update code without clear user control.
+No Google Web Store is required. The first release uses user-selected local files and unpacked folders. A future non-Google catalogue must be independently reviewed and opt-in.
