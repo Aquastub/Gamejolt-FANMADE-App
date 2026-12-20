@@ -11,7 +11,7 @@ index 9562d936cb6..00000000000 100644
  #include "chrome/browser/android/seccomp_support_detector.h"
  #include "chrome/browser/browser_process.h"
  #include "chrome/browser/data_saver/data_saver.h"
-@@ -109,8 +111,12 @@ int ChromeBrowserMainPartsAndroid::PreEarlyInitialization() {
+@@ -109,7 +111,11 @@ int ChromeBrowserMainPartsAndroid::PreEarlyInitialization() {
                 "ChromeBrowserMainPartsAndroid::PreEarlyInitialization");
    content::Compositor::Initialize();
  
@@ -45,7 +45,7 @@ diff --git a/media/base/android/media_drm_bridge.cc b/media/base/android/media_d
 index 00000000000..00000000000 100644
 --- a/media/base/android/media_drm_bridge.cc
 +++ b/media/base/android/media_drm_bridge.cc
-@@ -175,12 +173,10 @@
+@@ -175,11 +173,9 @@
  KeySystemManager::KeySystemManager() {
 -  // Widevine is always supported in Android.
 -  key_system_uuid_map_[kWidevineKeySystem] = base::ToVector(kWidevineUuid);
