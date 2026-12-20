@@ -1,4 +1,4 @@
-name: Android Chromium source validation
+name: Android Chromium browser
 
 on:
   workflow_dispatch:
@@ -33,4 +33,13 @@ jobs:
         env:
           ENGINE_REF: ${{ vars.ENGINE_REF || 'main' }}
           APP_ID: com.aquastub.gamejoltbrowser
+          BUILD_APK: "1"
+          LOCAL_TEST_JKS: ${{ secrets.LOCAL_TEST_JKS }}
+          STORE_TEST_JKS: ${{ secrets.STORE_TEST_JKS }}
         run: bash scripts/build-android.sh
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: gamejolt-browser-android
+          path: dist/*.apk
+          if-no-files-found: error
