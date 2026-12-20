@@ -41,3 +41,14 @@ index 7e5fdf4f90b..00000000000 100644
  BASE_FEATURE(kMediaDrmPreprovisioningAtStartup,
 -             base::FEATURE_ENABLED_BY_DEFAULT);
 +             base::FEATURE_DISABLED_BY_DEFAULT);
+diff --git a/media/base/android/media_drm_bridge.cc b/media/base/android/media_drm_bridge.cc
+index 00000000000..00000000000 100644
+--- a/media/base/android/media_drm_bridge.cc
++++ b/media/base/android/media_drm_bridge.cc
+@@ -154,8 +154,6 @@
+ KeySystemManager::KeySystemManager() {
+-  // Widevine is always supported in Android.
+-  key_system_uuid_map_[kWidevineKeySystem] = base::ToVector(kWidevineUuid);
+   // External Clear Key is supported only for testing.
+   if (base::FeatureList::IsEnabled(kExternalClearKeyForTesting)) {
+     key_system_uuid_map_[kExternalClearKeyKeySystem] =
