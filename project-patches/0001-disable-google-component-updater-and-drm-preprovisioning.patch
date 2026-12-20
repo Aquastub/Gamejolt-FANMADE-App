@@ -45,7 +45,7 @@ diff --git a/media/base/android/media_drm_bridge.cc b/media/base/android/media_d
 index 00000000000..00000000000 100644
 --- a/media/base/android/media_drm_bridge.cc
 +++ b/media/base/android/media_drm_bridge.cc
-@@ -154,8 +154,6 @@
+@@ -174,8 +174,6 @@
  KeySystemManager::KeySystemManager() {
 -  // Widevine is always supported in Android.
 -  key_system_uuid_map_[kWidevineKeySystem] = base::ToVector(kWidevineUuid);
