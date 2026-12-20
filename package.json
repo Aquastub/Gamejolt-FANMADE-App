@@ -1,25 +1,11 @@
 {
-  "name": "gamejolt-wrapper",
-  "version": "1.0.0",
-  "description": "Capacitor native wrapper app for GameJolt (gamejolt.com)",
-  "main": "index.js",
+  "name": "gamejolt-browser-android",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Android Chromium browser with local extension support and privacy-first defaults",
   "scripts": {
-    "sync": "cap sync",
-    "android": "cap open android",
-    "ios": "cap open ios"
+    "build:android": "bash scripts/build-android.sh",
+    "check:extension-contract": "node scripts/check-extension-contract.mjs"
   },
-  "keywords": ["capacitor", "gamejolt", "wrapper"],
-  "license": "MIT",
-  "dependencies": {
-    "@capacitor/android": "^6.1.2",
-    "@capacitor/app": "^6.0.1",
-    "@capacitor/core": "^6.1.2",
-    "@capacitor/ios": "^6.1.2",
-    "@capacitor/splash-screen": "^6.0.2",
-    "@capacitor/status-bar": "^6.0.1"
-  },
-  "devDependencies": {
-    "@capacitor/cli": "^6.1.2",
-    "typescript": "^5.5.4"
-  }
+  "license": "MIT"
 }
