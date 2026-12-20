@@ -26,6 +26,10 @@ The browser uses Chromium's native extension runtime. It must not replace extens
 
 The source project describes desktop extensions running on Android, but this fork must verify Manifest V2 and Manifest V3 independently against its pinned Chromium revision. A successful uBlock Origin install alone does not prove every API is compatible.
 
+## Repository smoke fixtures
+
+Two unpacked test extensions are included in extension-tests/mv2-smoke and extension-tests/mv3-smoke. They exercise runtime messaging, storage, active-tab access, content scripts, popups, and the relevant background execution model. See extension-tests/README.md for device test steps.
+
 ## Acceptance tests
 
 A release candidate must pass:
