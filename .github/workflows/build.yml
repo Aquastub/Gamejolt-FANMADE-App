@@ -29,9 +29,9 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
-      - name: Apply custom MainActivity + SiteWebViewClient (back-button, App Links, CSS injection)
+      - name: Apply custom Android activity and WebView client
         run: |
-          DIR=android/app/src/main/java/com/example/gamejoltwrapper
+          DIR=android/app/src/main/java/com/aquastub/gamejolt
           mkdir -p "$DIR"
           cp android-snippets/MainActivity.java "$DIR"/
           cp android-snippets/SiteWebViewClient.java "$DIR"/
@@ -46,7 +46,6 @@ jobs:
               manifest = f.read()
 
           with open("android-snippets/intent-filter.xml") as f:
-              # strip the leading XML comment block, keep just the <intent-filter>
               snippet = re.sub(r"<!--.*?-->", "", f.read(), flags=re.S).strip()
 
           manifest = manifest.replace(
