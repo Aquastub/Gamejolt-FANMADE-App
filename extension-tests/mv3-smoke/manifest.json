@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "GameJolt Browser MV3 Compatibility Test",
+  "version": "1.0.0",
+  "description": "Local smoke test for Chromium Manifest V3 extension APIs.",
+  "permissions": ["storage", "tabs", "activeTab", "scripting"],
+  "host_permissions": ["https://example.com/*"],
+  "background": { "service_worker": "service-worker.js" },
+  "action": { "default_popup": "popup.html" },
+  "content_scripts": [
+    {
+      "matches": ["https://example.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
