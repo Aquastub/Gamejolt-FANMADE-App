@@ -14,6 +14,7 @@ git -C "$ENGINE_DIR" fetch --tags --prune origin
 git -C "$ENGINE_DIR" checkout --detach "$ENGINE_REF"
 
 mkdir -p "$ENGINE_DIR/exchange"
+rm -f "$ENGINE_DIR/exchange/GameJoltBrowser-arm64-unsigned.apk"
 rm -rf "$ENGINE_DIR/exchange/patches"
 cp -R "$ENGINE_DIR/patches" "$ENGINE_DIR/exchange/patches"
 rm -rf "$ENGINE_DIR/exchange/project-patches"
