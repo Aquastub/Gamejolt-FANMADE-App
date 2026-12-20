@@ -16,6 +16,8 @@ git -C "$ENGINE_DIR" checkout --detach "$ENGINE_REF"
 mkdir -p "$ENGINE_DIR/exchange"
 rm -rf "$ENGINE_DIR/exchange/patches"
 cp -R "$ENGINE_DIR/patches" "$ENGINE_DIR/exchange/patches"
+rm -rf "$ENGINE_DIR/exchange/project-patches"
+cp -R "$ROOT/project-patches" "$ENGINE_DIR/exchange/project-patches"
 cp "$ENGINE_DIR/third_party/ublock_origin/uBlockOrigin-1.75.0.crx" "$ENGINE_DIR/exchange/"
 cp "$ROOT/config/args.gn" "$ENGINE_DIR/exchange/args.gn"
 python3 "$ENGINE_DIR/tools/version.py" gn arm64 > "$ENGINE_DIR/exchange/version-args.gn"
@@ -37,6 +39,7 @@ git checkout "$CHROMIUM_COMMIT"
 gclient sync -D --force --reset
 ./build/install-build-deps.sh --android
 git apply --index /exchange/patches/*.patch
+git apply --index /exchange/project-patches/*.patch
 mkdir -p chrome/browser/resources/bare
 cp /exchange/uBlockOrigin-1.75.0.crx chrome/browser/resources/bare/ublock_origin.crx
 mkdir -p out/GameJoltBrowser
