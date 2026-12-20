@@ -1,208 +1,64 @@
-# GameJolt Capacitor Wrapper
+# GameJolt Browser for Android
 
-A native shell (Android/iOS) that wraps the live GameJolt website (`https://gamejolt.com`)
-in a Capacitor WebView, so it installs and feels like a native app.
+An Android-first Chromium browser with GameJolt as its default start page and a real desktop-style extension runtime.
 
-**Scope note:** this wraps the *live* site rather than re-implementing GameJolt's
-actual platform. GameJolt's real frontend/backend is proprietary and closed-source,
-so it can't be recreated wholesale — but the standard, working way to turn any
-website into an installable app is exactly this pattern: a thin native container
-that loads the real site, handles the native back button, splash screen, status
-bar, and (optionally) push notifications / deep links.
+**Status:** engine migration and privacy hardening in progress. No APK has been built or verified from this repository yet.
 
-## What's here
+## Product requirements
 
-```
-gamejolt-wrapper/
-├── package.json              # Capacitor deps
-├── capacitor.config.ts       # points the WebView at gamejolt.com + allowed domains
-├── tsconfig.json             # lets capacitor.config.ts load
-├── www/
-│   ├── index.html            # offline fallback page only (real content loads live)
-│   └── injected.js           # builds a mobile search box + patches CSS at runtime (see below)
-├── android-snippets/
-│   ├── MainActivity.java     # hardware back-button, loads incoming App Link URLs, wires up SiteWebViewClient
-│   ├── SiteWebViewClient.java # injects injected.js after every page load
-│   ├── intent-filter.xml     # AndroidManifest.xml snippet for gamejolt.com links
-│   └── assetlinks.json       # Digital Asset Links template (see "Deep linking" below)
-├── ios-snippets/
-│   ├── MainViewController.swift           # injects injected.js via WKUserScript
-│   ├── AppDelegate-additions.swift        # loads incoming Universal Link URLs
-│   ├── App.entitlements-addition.xml      # Associated Domains capability
-│   └── apple-app-site-association.json    # AASA template (see "Deep linking" below)
-└── .github/workflows/
-    └── build.yml             # CI: builds a debug APK on every push to main
-```
+- Android only; no Capacitor WebView wrapper.
+- Chromium/Blink/V8 engine, not Android System WebView.
+- Real browser extensions: installation, execution, content scripts, extension pages/popups, permissions, storage, and background execution.
+- No Google account, Google sign-in, Google sync, Google Web Store dependency, Google analytics, or advertising trackers.
+- No bundled analytics or advertising SDKs.
+- GameJolt is the default home page, not the only site the browser can open.
+- Extension packages are installed from local CRX/ZIP files or unpacked folders.
+- Browser data remains local unless the user explicitly visits a site or chooses an import/export action.
 
-## If you see "Could not find installation of TypeScript"
+Chromium is open-source software originally developed by Google. A Chromium-based browser cannot honestly be described as having no Google-origin code. The target is no Google services, account integration, telemetry, or background Google network requests.
 
-`capacitor.config.ts` needs TypeScript available even though there's no other
-TS code in this project — it's already listed in `devDependencies`, so a plain
-`npm install` should fix it. If you still hit it, install it explicitly:
+## Engine
 
-```bash
-npm install -D typescript
-```
+The initial engine base is [Bare Browser](https://github.com/BareBrowser/bare-browser), a de-Googled Android Chromium patch series with real desktop extension support. Its source build pins Chromium 159.0.8154.112 and documents installation from local CRX files or unpacked folders.
 
-## Injected mobile search box
+Bare is BSD-3-Clause. Its upstream build bundles uBlock Origin under GPL-3.0 as a separate, unmodified extension. Chromium and all other third-party components retain their own licenses. See THIRD_PARTY_NOTICES.md.
 
-`www/injected.js` gets evaluated inside the live page at runtime — neither
-platform edits any GameJolt file, they add behavior on top after each load.
+## Privacy hardening
 
-**Why this exists:** at phone widths, GameJolt's navbar renders
-`<div class="navbar-center"><div class="-search"></div></div>` —
-completely empty. Their search widget isn't hidden by CSS at that width, it
-simply never gets mounted there, so no stylesheet override can reveal
-something that was never created (this is why an earlier CSS-only attempt at
-this didn't do anything). Instead, `injected.js` builds a small, self-contained
-`<form>`/`<input>` and drops it into that empty container, submitting to
-GameJolt's own public search page — `/search?q=...`, the same target their
-homepage's JSON-LD `SearchAction` advertises. If GameJolt's own widget *is*
-present (wider widths, or if they change mobile behavior later), the script
-detects that and leaves it alone. Since GameJolt is a client-rendered SPA
-(content mounts/unmounts without full page loads as you navigate), a
-`MutationObserver` keeps re-checking and re-inserts the box whenever needed.
+Project patch 0001 now disables Chromium's component updater and removes the Android Widevine key-system registration. It also disables MediaDrm pre-provisioning. The build configuration uses Chromium branding, disables reporting, disables proprietary codecs, and supplies no Google API keys.
 
-- **Android**: `SiteWebViewClient.java` reads `injected.js` from the app's
-  assets and evaluates it in `onPageFinished`.
-- **iOS**: `MainViewController.swift` registers it as a `WKUserScript` that
-  re-runs on every navigation.
+These are source-level changes, not yet verified runtime results. A clean-profile network capture is still required before release. The upstream network-behaviour report lists other optional or user-triggered Google integrations that must remain disabled or be removed. See PRIVACY_AUDIT.md.
 
-Both read from the *same* `www/injected.js` — edit that one file and both
-platforms pick it up next build.
+## Extension compatibility
 
-**Setup (Android):** copying `MainActivity.java` and `SiteWebViewClient.java`
-(step 4 below) is all that's needed.
+The upstream Chromium Android build provides a real extension runtime rather than a JavaScript-only imitation. The compatibility contract and test requirements are in extension-compat/README.md.
 
-**Setup (iOS):** in Xcode, open `ios/App/App/Base.lproj/Main.storyboard`,
-select the Bridge View Controller, and in the Identity Inspector change its
-Custom Class from `CAPBridgeViewController` to `MainViewController`. Then add
-`ios-snippets/MainViewController.swift` to the project (drag it into
-`ios/App/App/`, make sure "Copy items if needed" and the App target are
-checked).
+No API is marked fully compatible until it passes tests in this fork's own APK. Desktop extension APIs that depend on desktop windows or native messaging may need Android-specific behaviour. Manifest V2 and V3 fixtures must be tested separately.
 
-**Heads up:** the selector this looks for (`.navbar-center .-search`) and the
-search endpoint (`/search?q=`) are both taken from GameJolt's current markup
-and their own advertised `SearchAction` — not guaranteed to stay put. If
-GameJolt changes their navbar structure, `injected.js`'s selector would need
-updating to match.
+## Build
 
-## Deep linking: opening the app from a gamejolt.com link in the browser
+A full Chromium Android build needs Docker, an x86-64 Linux container, at least 32 GB RAM allocated to Docker, around 100 GB free disk, and several hours.
 
-This is the part worth reading carefully — there's a hard technical limit here
-that no code can work around.
+Run npm run build:android. The script fetches the pinned Bare patch series, checks out the pinned Chromium revision, applies this project's privacy patches, and builds an arm64 test APK. The test artifact is signed with Chromium's public debug key and is not suitable for production release.
 
-**Why:** Android App Links and iOS Universal Links both require a small JSON
-verification file to be hosted directly on the target domain:
-- Android: `https://gamejolt.com/.well-known/assetlinks.json`
-- iOS: `https://gamejolt.com/.well-known/apple-app-site-association`
+See the upstream build guide at https://github.com/BareBrowser/bare-browser/blob/main/docs/build-from-source.md.
 
-Only whoever controls `gamejolt.com`'s web server can put a file there. Since
-this is a fan-made wrapper, **you can't host that file yourself**, and there's
-no client-side trick that substitutes for it — it's how both platforms confirm
-"the domain owner actually approved this app for their links." Without it,
-Apple's Universal Links won't work at all, no exceptions.
+## Release gates
 
-**What's included, and what actually happens with each:**
+- [ ] Build the APK successfully from this branch.
+- [ ] Test local CRX and unpacked extension installation on Android.
+- [ ] Pass Manifest V2 and V3 extension fixture suites.
+- [ ] Verify extension permission prompts, background execution, popups, storage, and tab APIs.
+- [ ] Audit browser-owned outbound traffic on a fresh profile.
+- [ ] Verify there are no Google account, telemetry, updater, Widevine, or push-service requests.
+- [ ] Rebrand all visible Bare/Chromium product strings to GameJolt Browser.
 
-| Platform | What's set up | Effect without GameJolt's cooperation |
-|---|---|---|
-| Android | `intent-filter.xml` + `MainActivity.java` handling | App registers as a possible handler for gamejolt.com links. `autoVerify` will silently fail (no assetlinks.json to check), so Android won't switch automatically — but users can manually opt in per-device (see below). |
-| iOS | `AppDelegate-additions.swift` + entitlements + AASA template | Nothing happens — iOS requires the AASA file to be live on the real domain before it'll even attempt Universal Links. There's no manual per-user override on iOS like there is on Android. |
+A site the user deliberately opens can still contact its own Google-hosted resources. The privacy audit concerns browser-owned background traffic and integrations.
 
-**Manual opt-in on Android (works today, no cooperation needed):** once a user
-installs your app, they can tell Android to route gamejolt.com links to it via
-*Settings → Apps → [your app] → Open by default → Add link → check
-gamejolt.com*. It's a few taps, and you can walk users through it in your
-app's onboarding, but it can't be automated or defaulted-on.
+## Legacy wrapper
 
-**If you want the fully automatic version:** reach out to GameJolt and ask
-them to host `assetlinks.json` / `apple-app-site-association` pointing at your
-app's package ID and signing certificate. Some sites are open to this for fan
-apps; others aren't — worth checking their stance (and their ToS, per the note
-below) before building a UX around it.
+The Capacitor configuration, iOS snippets, Android WebView snippets, and injected GameJolt page script have been removed from this branch. The new build is an Android Chromium browser, not a website wrapper.
 
-**A workaround some wrapper apps use instead:** distribute your own short
-domain (e.g. `gamejolt.yourdomain.com`) that you *do* control, host the
-verification files there, and share that link instead of gamejolt.com's own
-URLs. It only redirects links you hand out yourself though — it still can't
-intercept someone else clicking an actual `gamejolt.com` link elsewhere.
+## License
 
-## Build it yourself
-
-This sandbox has no network access, so the actual `npm install` / native SDK
-downloads need to run on your machine. Steps:
-
-```bash
-# 1. Install dependencies
-npm install
-
-# 2. Add native platforms (downloads Android/iOS project templates)
-npx cap add android
-npx cap add ios      # macOS + Xcode only
-
-# 3. Sync config + plugins into the native projects
-npx cap sync
-
-# 4. Wire up the back-button, App Link handling, and CSS injection (Android)
-#    Copy both files into:
-#    android/app/src/main/java/com/example/gamejoltwrapper/
-cp android-snippets/MainActivity.java android/app/src/main/java/com/example/gamejoltwrapper/
-cp android-snippets/SiteWebViewClient.java android/app/src/main/java/com/example/gamejoltwrapper/
-#    Then merge android-snippets/intent-filter.xml into the <activity> block
-#    in android/app/src/main/AndroidManifest.xml, and add
-#    android:launchMode="singleTask" to that same <activity> tag.
-
-# 5. (Optional, Android) get your app's signing certificate fingerprint —
-#    needed only if GameJolt agrees to host assetlinks.json for you:
-keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey \
-  -storepass android -keypass android | grep SHA256
-
-# 6. (Optional, iOS) in Xcode: App target → Signing & Capabilities →
-#    + Capability → Associated Domains → add "applinks:gamejolt.com".
-#    Add AppDelegate-additions.swift's method into ios/App/App/AppDelegate.swift.
-
-# 7. (iOS CSS injection) drag ios-snippets/MainViewController.swift into
-#    ios/App/App/ in Xcode (check "Copy items if needed" + the App target).
-#    Then in Main.storyboard, select the Bridge View Controller and change
-#    its Custom Class (Identity Inspector) from CAPBridgeViewController to
-#    MainViewController.
-
-# 8. Open in the native IDE to run/build
-npx cap open android   # Android Studio
-npx cap open ios       # Xcode
-```
-
-## CI (GitHub Actions)
-
-`.github/workflows/build.yml` builds a debug APK automatically on every push
-to `main` (or manually via the "Run workflow" button). It installs deps, adds
-the Android platform, copies in `MainActivity.java` and
-`SiteWebViewClient.java`, merges the App Link `intent-filter` into the
-generated `AndroidManifest.xml`, syncs Capacitor, and runs a Gradle build. The
-resulting `app-debug.apk` is attached to the run under **Actions → (the
-run) → Artifacts** — no local Android Studio setup needed just to try a build.
-
-iOS builds aren't included since they require a macOS runner (`macos-latest`)
-and a signing certificate/provisioning profile — set that up separately if
-you need it, using `xcodebuild` in place of the Gradle step.
-
-## Customizing
-
-- **App id / name**: edit `appId` / `appName` in `capacitor.config.ts` before
-  running `cap add`, since native project package names are generated from these.
-- **Icons/splash**: use `@capacitor/assets` (`npx @capacitor/assets generate`)
-  with your own icon.png / splash.png — don't ship GameJolt's own logo/branding
-  unless you have rights to use it.
-- **Allowed domains**: `allowNavigation` in the config lists domains the WebView
-  can load in-app (site, CDN, OAuth login, Stripe checkout). Add more if a
-  feature you use redirects elsewhere.
-- **Push notifications / deep links**: not included here — GameJolt doesn't
-  expose a public push API, so this wrapper is browsing-only.
-
-## Before publishing
-
-Wrapping someone else's website in your own app and distributing it on an app
-store can run into their Terms of Service and trademark policies (using their
-name/logo, monetizing their content, etc.) — check GameJolt's ToS or reach out
-to them directly if you plan to publish this rather than use it personally.
+The original wrapper code was MIT-licensed. The Bare patch series is BSD-3-Clause, uBlock Origin is GPL-3.0, Chromium components have their own licenses, and the build must preserve all notices. See THIRD_PARTY_NOTICES.md.
