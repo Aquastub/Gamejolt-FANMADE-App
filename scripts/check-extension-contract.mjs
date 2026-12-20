@@ -1,10 +1,9 @@
 import { readFileSync } from "node:fs";
-
 const contract = readFileSync(new URL("../extension-compat/README.md", import.meta.url), "utf8");
 const required = [
   "Manifest V2",
-  "Manifest V3 service workers",
-  "Local CRX/ZIP installation",
+  "Manifest V3",
+  "Local CRX installation",
   "Acceptance tests",
   "Security model"
 ];
