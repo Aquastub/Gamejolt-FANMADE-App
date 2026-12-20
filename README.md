@@ -23,7 +23,11 @@ The initial engine base is [Bare Browser](https://github.com/BareBrowser/bare-br
 
 Bare is BSD-3-Clause. Its upstream build bundles uBlock Origin under GPL-3.0 as a separate, unmodified extension. Chromium and all other third-party components retain their own licenses. See THIRD_PARTY_NOTICES.md.
 
-**Privacy work still required before release:** the upstream network-behaviour report documents background requests to Google's component updater and Android Widevine provisioning. This fork must remove those paths and any other Google service endpoints, then pass a clean-profile network audit before it can claim zero background Google traffic. The initial build configuration uses Chromium branding, disables reporting, and does not supply Google API keys. See PRIVACY_AUDIT.md.
+## Privacy hardening
+
+Project patch 0001 now disables Chromium's component updater and removes the Android Widevine key-system registration. It also disables MediaDrm pre-provisioning. The build configuration uses Chromium branding, disables reporting, disables proprietary codecs, and supplies no Google API keys.
+
+These are source-level changes, not yet verified runtime results. A clean-profile network capture is still required before release. The upstream network-behaviour report lists other optional or user-triggered Google integrations that must remain disabled or be removed. See PRIVACY_AUDIT.md.
 
 ## Extension compatibility
 
@@ -35,26 +39,26 @@ No API is marked fully compatible until it passes tests in this fork's own APK. 
 
 A full Chromium Android build needs Docker, an x86-64 Linux container, at least 32 GB RAM allocated to Docker, around 100 GB free disk, and several hours.
 
-Run npm run build:android. The script fetches the pinned Bare patch series, checks out the pinned Chromium revision, applies the patches, and builds an arm64 test APK. The test artifact is signed with Chromium's public debug key and is not suitable for production release.
+Run npm run build:android. The script fetches the pinned Bare patch series, checks out the pinned Chromium revision, applies this project's privacy patches, and builds an arm64 test APK. The test artifact is signed with Chromium's public debug key and is not suitable for production release.
 
 See the upstream build guide at https://github.com/BareBrowser/bare-browser/blob/main/docs/build-from-source.md.
 
-## Privacy checklist
+## Release gates
 
-- [ ] Remove component updater requests to Google.
-- [ ] Disable Android Widevine pre-provisioning and remove DRM provisioning integrations.
-- [ ] Remove Google Translate, Google search suggestions, Chrome Web Store shortcuts, and Google help links from browser UI.
-- [ ] Remove Google push fallback and Google account/autofill hooks.
-- [ ] Audit browser-owned outbound requests on a fresh profile.
-- [ ] Verify no telemetry or advertising requests.
-- [ ] Verify third-party extensions only access hosts declared by their permissions.
+- [ ] Build the APK successfully from this branch.
+- [ ] Test local CRX and unpacked extension installation on Android.
+- [ ] Pass Manifest V2 and V3 extension fixture suites.
+- [ ] Verify extension permission prompts, background execution, popups, storage, and tab APIs.
+- [ ] Audit browser-owned outbound traffic on a fresh profile.
+- [ ] Verify there are no Google account, telemetry, updater, Widevine, or push-service requests.
+- [ ] Rebrand all visible Bare/Chromium product strings to GameJolt Browser.
 
 A site the user deliberately opens can still contact its own Google-hosted resources. The privacy audit concerns browser-owned background traffic and integrations.
 
-## Legacy files
+## Legacy wrapper
 
-The old Capacitor configuration, iOS snippets, and WebView injection files are retained temporarily for historical reference only. They are not part of the new Android browser runtime.
+The Capacitor configuration, iOS snippets, Android WebView snippets, and injected GameJolt page script have been removed from this branch. The new build is an Android Chromium browser, not a website wrapper.
 
 ## License
 
-The original wrapper code is MIT-licensed. The Bare patch series is BSD-3-Clause, uBlock Origin is GPL-3.0, Chromium components have their own licenses, and the build must preserve all notices. See THIRD_PARTY_NOTICES.md.
+The original wrapper code was MIT-licensed. The Bare patch series is BSD-3-Clause, uBlock Origin is GPL-3.0, Chromium components have their own licenses, and the build must preserve all notices. See THIRD_PARTY_NOTICES.md.
