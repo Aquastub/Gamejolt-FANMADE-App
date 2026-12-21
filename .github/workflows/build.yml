@@ -1,9 +1,12 @@
-name: Build Android APK
+name: Build GitHub Android APK
 
 on:
   push:
     branches: [master]
   workflow_dispatch: {}
+
+permissions:
+  contents: read
 
 jobs:
   build-android:
@@ -16,11 +19,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: npm
 
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '17'
 
       - name: Install JS dependencies
@@ -29,48 +33,48 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
-      - name: Apply custom Android activity and WebView client
+      - name: Apply native Android integration
         run: |
-          DIR=android/app/src/main/java/com/aquastub/gamejolt
+          DIR=android/app/src/main/java/com/aquastub/github
           mkdir -p "$DIR"
           cp android-snippets/MainActivity.java "$DIR"/
           cp android-snippets/SiteWebViewClient.java "$DIR"/
 
-      - name: Merge App Link intent-filter into AndroidManifest.xml
+      - name: Add GitHub link handling
         run: |
-          python3 - << 'PYEOF'
+          python3 - <<'PY'
           import re
-
-          manifest_path = "android/app/src/main/AndroidManifest.xml"
-          with open(manifest_path) as f:
+          path = "android/app/src/main/AndroidManifest.xml"
+          with open(path) as f:
               manifest = f.read()
-
           with open("android-snippets/intent-filter.xml") as f:
               snippet = re.sub(r"<!--.*?-->", "", f.read(), flags=re.S).strip()
-
-          manifest = manifest.replace(
-              '<activity android:name=".MainActivity"',
+          manifest, count = re.subn(
+              r'<activity android:name="\.MainActivity"',
               '<activity android:name=".MainActivity" android:launchMode="singleTask"',
-              1
+              manifest, count=1
           )
-          manifest = manifest.replace("</activity>", snippet + "\n        </activity>", 1)
-
-          with open(manifest_path, "w") as f:
+          if count != 1:
+              raise SystemExit("Could not find Capacitor MainActivity in manifest")
+          manifest, count = re.subn(r"</activity>", snippet + "\\n        </activity>", manifest, count=1)
+          if count != 1:
+              raise SystemExit("Could not insert GitHub link intent filter")
+          with open(path, "w") as f:
               f.write(manifest)
-          PYEOF
+          PY
 
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x android/gradlew
-
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: gamejolt-wrapper-debug-apk
+          name: github-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
