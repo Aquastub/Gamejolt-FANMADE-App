@@ -1,24 +1,11 @@
-<!--
-  Merge this <intent-filter> into the existing <activity android:name=".MainActivity">
-  block inside android/app/src/main/AndroidManifest.xml, and add
-  android:launchMode="singleTask" to that <activity> tag (prevents a second
-  copy of the app opening every time a link is tapped).
-
-  IMPORTANT — android:autoVerify="true" only works if gamejolt.com hosts a
-  matching /.well-known/assetlinks.json (see assetlinks.json in this folder).
-  Since this app isn't GameJolt's own, that file needs to be placed there by
-  GameJolt themselves — you can't host it on their domain. Without it:
-    - The intent-filter below still lets the app register as a possible
-      handler for gamejolt.com links.
-    - Android just won't auto-verify or auto-open it for you. Users can still
-      manually opt in via Settings → Apps → [your app] → Open by default →
-      Add link → check gamejolt.com. See README for the exact steps to send
-      users through.
--->
-<intent-filter android:autoVerify="true">
+<!-- Merge into the .MainActivity declaration in AndroidManifest.xml.
+     GitHub does not host Digital Asset Links for this unofficial app, so
+     Android may ask the user to choose a link handler rather than auto-verify. -->
+<intent-filter>
     <action android:name="android.intent.action.VIEW" />
     <category android:name="android.intent.category.DEFAULT" />
     <category android:name="android.intent.category.BROWSABLE" />
-    <data android:scheme="https" android:host="gamejolt.com" />
-    <data android:scheme="https" android:host="www.gamejolt.com" />
+    <data android:scheme="https" android:host="github.com" />
+    <data android:scheme="https" android:host="www.github.com" />
+    <data android:scheme="https" android:host="gist.github.com" />
 </intent-filter>
