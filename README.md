@@ -1,76 +1,58 @@
-# GameJolt Capacitor Wrapper
+# GitHub Android App (Unofficial)
 
-A fan-made Android app shell for the live Game Jolt website (`https://gamejolt.com`), built with Capacitor.
-
-The app loads the real website in a native WebView and adds Android integration such as in-app navigation and native file downloads. It does not reimplement Game Jolt's platform or backend.
+An unofficial Android app shell for the live GitHub website, built with Capacitor. It uses GitHub's own mobile-responsive interface and account sign-in rather than reimplementing GitHub's services.
 
 ## Features
 
-- Browse the live Game Jolt website.
-- Mobile search fallback injected into the site navbar.
-- Android hardware back button navigates within the website first.
-- **Downloads started by the website are handled by Android Download Manager and saved in the device's public `Download` folder.**
-- Download notifications show progress and completion.
-- Signed-in WebView cookies are forwarded for authenticated HTTP(S) downloads when available.
-- GitHub Actions builds a debug APK on pushes to `main` and manual workflow runs.
+- Browse GitHub repositories, profiles, issues, pull requests, discussions, and gists.
+- Sign in using GitHub's website inside the app.
+- Open GitHub and Gist links in the app when Android routes them here.
+- Hardware Back navigates the current web session before leaving the app.
+- Native Android downloads are saved to the public **Download** folder.
+- Android Download Manager displays progress and completion notifications.
+- WebView cookies, user-agent, and referring page are forwarded for supported authenticated HTTP(S) downloads.
+- GitHub Actions builds a debug APK on pushes to `master` and manual workflow runs.
 
-## Android downloads
+## Downloads
 
-When a page starts a normal HTTP or HTTPS file download, the native Android download manager receives it. Files are saved under:
+Normal HTTP/HTTPS downloads initiated by GitHub pages are passed to Android Download Manager and saved in:
 
 ```
 Internal storage/Download/
 ```
 
-Android displays its standard download notification, including completion. No broad storage permission is requested: Android's Download Manager manages the public Downloads directory.
+This includes many repository archives and release assets. Android handles the public Downloads directory, so the app does not request broad storage permissions.
 
-This handles regular web downloads. Browser-generated `blob:` URLs and downloads that require a separate unsupported authentication flow may need additional handling.
-
-## Repository layout
-
-```
-├── capacitor.config.ts
-├── www/
-│   ├── index.html
-│   └── injected.js
-├── android-snippets/
-│   ├── MainActivity.java
-│   ├── SiteWebViewClient.java
-│   └── intent-filter.xml
-├── ios-snippets/
-└── .github/workflows/build.yml
-```
+Some GitHub download flows may use browser-generated `blob:` URLs, redirects, or authentication mechanisms that Android Download Manager cannot reuse. Those flows may need additional native handling; test private release assets separately.
 
 ## Build Android
 
-Requirements: Node.js 20, Java 17, and Android SDK/Gradle tooling (or use the GitHub Actions workflow).
+Requirements: Node.js 20, Java 17, Android SDK/Gradle tooling.
 
 ```bash
 npm install
 npx cap add android
 ```
 
-Copy the Android integration classes into the package directory generated from `appId` (`com.aquastub.gamejolt`):
+Copy the native integration classes into the package directory:
 
 ```bash
-mkdir -p android/app/src/main/java/com/aquastub/gamejolt
-cp android-snippets/MainActivity.java android/app/src/main/java/com/aquastub/gamejolt/
-cp android-snippets/SiteWebViewClient.java android/app/src/main/java/com/aquastub/gamejolt/
-```
-
-Merge `android-snippets/intent-filter.xml` into the `.MainActivity` activity in `android/app/src/main/AndroidManifest.xml`, and set that activity's launch mode to `singleTask`. Then run:
-
-```bash
+mkdir -p android/app/src/main/java/com/aquastub/github
+cp android-snippets/MainActivity.java android/app/src/main/java/com/aquastub/github/
+cp android-snippets/SiteWebViewClient.java android/app/src/main/java/com/aquastub/github/
 npx cap sync android
 npx cap open android
 ```
 
-## GitHub Actions APK
+The workflow performs these steps automatically and uploads a debug APK.
 
-The workflow at `.github/workflows/build.yml` builds `app-debug.apk` and uploads it as the `gamejolt-wrapper-debug-apk` artifact. Open **Actions → Build Android APK → latest successful run → Artifacts** to download it.
+## Download the APK
 
-## Notes
+Open **Actions → Build GitHub Android APK → latest successful run → Artifacts → github-android-debug-apk**.
 
-- This is a fan-made wrapper, not an official Game Jolt app.
-- Deep-link auto-verification requires Game Jolt to host the Android Digital Asset Links file on its own domain. The included intent filter can still be offered as a manual link handler.
-- Check Game Jolt's terms and branding policies before public distribution. Use original app artwork unless you have permission to use Game Jolt branding.
+## Important
+
+- This is a fan-made, unofficial client and is not affiliated with, endorsed by, or sponsored by GitHub, Inc.
+- GitHub's website and services remain subject to GitHub's terms and policies.
+- GitHub does not host this app's Android Digital Asset Links file. The included intent filter can register GitHub links as a possible app handler, but automatic link verification cannot be enabled by this repository alone.
+- The app loads GitHub live, so website changes or security policies can affect compatibility.
