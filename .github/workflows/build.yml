@@ -56,7 +56,7 @@ jobs:
           )
           if count != 1:
               raise SystemExit("Could not find Capacitor MainActivity in manifest")
-          manifest, count = re.subn(r"</activity>", snippet + "\\n        </activity>", manifest, count=1)
+          manifest, count = re.subn(r"</activity>", snippet + "\n        </activity>", manifest, count=1)
           if count != 1:
               raise SystemExit("Could not insert GitHub link intent filter")
           with open(path, "w") as f:
