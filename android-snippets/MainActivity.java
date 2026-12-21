@@ -1,4 +1,4 @@
-package com.aquastub.gamejolt;
+package com.aquastub.github;
 
 import android.app.DownloadManager;
 import android.content.Context;
@@ -21,8 +21,6 @@ public class MainActivity extends BridgeActivity {
         WebView webView = this.bridge.getWebView();
         webView.setWebViewClient(new SiteWebViewClient(this.bridge));
         configureDownloads(webView);
-
-        // Cold start: app launched directly from a gamejolt.com link.
         handleIncomingUrl(getIntent());
     }
 
@@ -38,13 +36,13 @@ public class MainActivity extends BridgeActivity {
             String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
             fileName = fileName.replaceAll("[\\\\/:*?\"<>|\\r\\n]", "_").trim();
             if (fileName.isEmpty() || ".".equals(fileName) || "..".equals(fileName)) {
-                fileName = "gamejolt-download";
+                fileName = "github-download";
             }
 
             try {
                 DownloadManager.Request request = new DownloadManager.Request(uri);
                 request.setTitle(fileName);
-                request.setDescription("Downloading from Game Jolt");
+                request.setDescription("Downloading from GitHub");
                 request.setMimeType(mimeType != null ? mimeType : "application/octet-stream");
                 request.setNotificationVisibility(
                     DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
@@ -53,7 +51,7 @@ public class MainActivity extends BridgeActivity {
                 request.setAllowedOverMetered(true);
                 request.setAllowedOverRoaming(false);
 
-                // Preserve the signed-in WebView session for downloads that require login.
+                // Forward the WebView session for private repository/release downloads.
                 String cookies = CookieManager.getInstance().getCookie(url);
                 if (cookies != null && !cookies.isEmpty()) {
                     request.addRequestHeader("Cookie", cookies);
@@ -81,7 +79,6 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        // App already running: browser handed off a gamejolt.com link to it.
         handleIncomingUrl(intent);
     }
 
@@ -92,6 +89,9 @@ public class MainActivity extends BridgeActivity {
 
         String scheme = uri.getScheme();
         if (!"http".equals(scheme) && !"https".equals(scheme)) return;
+        String host = uri.getHost();
+        if (host == null || !(host.equals("github.com") || host.equals("www.github.com") ||
+                host.equals("gist.github.com"))) return;
 
         this.bridge.getWebView().post(() -> this.bridge.getWebView().loadUrl(uri.toString()));
     }
