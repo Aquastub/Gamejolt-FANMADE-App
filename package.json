@@ -1,14 +1,14 @@
 {
-  "name": "gamejolt-wrapper",
+  "name": "github-android-app",
   "version": "1.0.0",
-  "description": "Capacitor native wrapper app for GameJolt (gamejolt.com)",
+  "description": "Unofficial GitHub mobile app shell with native Android downloads",
   "main": "index.js",
   "scripts": {
     "sync": "cap sync",
     "android": "cap open android",
     "ios": "cap open ios"
   },
-  "keywords": ["capacitor", "gamejolt", "wrapper"],
+  "keywords": ["capacitor", "github", "android", "downloads"],
   "license": "MIT",
   "dependencies": {
     "@capacitor/android": "^6.1.2",
