@@ -50,14 +50,14 @@ jobs:
               snippet = re.sub(r"<!--.*?-->", "", f.read(), flags=re.S).strip()
           # Capacitor's generated manifest may place android:name after other
           # attributes, so match the activity tag rather than its first attribute.
-          match = re.search(r"<activity\\b[^>]*>", manifest)
+          match = re.search(r"<activity\b[^>]*>", manifest)
           if not match:
               raise SystemExit("Could not find the Capacitor activity in manifest")
           activity_tag = match.group(0)
           if "android:launchMode=" not in activity_tag:
               activity_tag = activity_tag[:-1] + ' android:launchMode="singleTask">'
               manifest = manifest[:match.start()] + activity_tag + manifest[match.end():]
-          manifest, count = re.subn(r"</activity>", snippet + "\\n        </activity>", manifest, count=1)
+          manifest, count = re.subn(r"</activity>", snippet + "\n        </activity>", manifest, count=1)
           if count != 1:
               raise SystemExit("Could not insert GitHub link intent filter")
           with open(path, "w") as f:
